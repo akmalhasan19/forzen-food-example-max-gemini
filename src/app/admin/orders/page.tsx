@@ -2,17 +2,38 @@
 
 import { useState } from "react";
 import {
+  AlertTriangle,
+  CheckCircle2,
   Clock,
   CreditCard,
+  Eye,
   Package,
   Truck,
-  CheckCircle2,
   XCircle,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MOCK_ORDERS } from "@/lib/mock/orders";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { OrderDetailDrawer } from "@/components/features/admin/order-detail-drawer";
+import { useInventoryBatchesQuery } from "@/hooks/queries/use-admin-inventory";
+import {
+  useAdminOrdersQuery,
+  useUpdateOrderStatusMutation,
+} from "@/hooks/queries/use-admin-orders";
+import {
+  ORDER_STATUS_FLOW,
+  getNextOrderStatus,
+  shouldRestockOnCancel,
+} from "@/lib/domain/order-fsm";
 import { formatCurrency } from "@/lib/utils/currency";
 import { formatDate, formatTimeRange } from "@/lib/utils/datetime";
 import { toast } from "sonner";
@@ -22,48 +43,91 @@ const BADGE_CONFIG: Record<
   OrderStatus,
   { label: string; color: string; Icon: React.ElementType }
 > = {
-  pending: { label: "Menunggu", color: "bg-yellow-100 text-yellow-800", Icon: Clock },
-  paid: { label: "Dibayar", color: "bg-blue-100 text-blue-800", Icon: CreditCard },
-  packed: { label: "Dikemas", color: "bg-indigo-100 text-indigo-800", Icon: Package },
-  shipped: { label: "Dikirim", color: "bg-teal-100 text-teal-800", Icon: Truck },
-  delivered: { label: "Terkirim", color: "bg-green-100 text-green-800", Icon: CheckCircle2 },
-  cancelled: { label: "Dibatalkan", color: "bg-red-100 text-red-800", Icon: XCircle },
+  pending: {
+    label: "Menunggu",
+    color: "bg-yellow-100 text-yellow-800",
+    Icon: Clock,
+  },
+  paid: {
+    label: "Dibayar",
+    color: "bg-blue-100 text-blue-800",
+    Icon: CreditCard,
+  },
+  packed: {
+    label: "Dikemas",
+    color: "bg-indigo-100 text-indigo-800",
+    Icon: Package,
+  },
+  shipped: {
+    label: "Dikirim",
+    color: "bg-teal-100 text-teal-800",
+    Icon: Truck,
+  },
+  delivered: {
+    label: "Terkirim",
+    color: "bg-green-100 text-green-800",
+    Icon: CheckCircle2,
+  },
+  cancelled: {
+    label: "Dibatalkan",
+    color: "bg-red-100 text-red-800",
+    Icon: XCircle,
+  },
 };
 
-const STATUS_FLOW: OrderStatus[] = [
-  "pending",
-  "paid",
-  "packed",
-  "shipped",
-  "delivered",
-];
+const ALL_TABS: OrderStatus[] = [...ORDER_STATUS_FLOW, "cancelled"];
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([...MOCK_ORDERS]);
   const [filter, setFilter] = useState<OrderStatus | "all">("all");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
 
-  const advanceStatus = (orderId: string) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-        const idx = STATUS_FLOW.indexOf(o.status);
-        if (idx < 0 || idx >= STATUS_FLOW.length - 1) return o;
-        const next = STATUS_FLOW[idx + 1];
-        toast.success(`Pesanan #${o.id.slice(0, 8)} → ${next}`);
-        return { ...o, status: next, updatedAt: new Date().toISOString() };
-      })
-    );
+  const { data: orders = [], isLoading } = useAdminOrdersQuery();
+  const { data: batches = [] } = useInventoryBatchesQuery();
+  const updateStatusMutation = useUpdateOrderStatusMutation();
+
+  const advanceStatus = async (order: Order) => {
+    const next = getNextOrderStatus(order.status);
+    if (!next) return;
+    try {
+      await updateStatusMutation.mutateAsync({
+        orderId: order.id,
+        status: next,
+      });
+      toast.success(
+        `Pesanan #${order.id.slice(0, 8)} → ${BADGE_CONFIG[next].label}`
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Gagal memperbarui status pesanan"
+      );
+    }
   };
 
-  const cancelOrder = (orderId: string) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-        if (o.status === "delivered" || o.status === "cancelled") return o;
-        toast.info(`Pesanan #${o.id.slice(0, 8)} dibatalkan`);
-        return { ...o, status: "cancelled" as OrderStatus, updatedAt: new Date().toISOString() };
-      })
-    );
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    try {
+      await updateStatusMutation.mutateAsync({
+        orderId: cancelTarget.id,
+        status: "cancelled",
+      });
+      if (shouldRestockOnCancel(cancelTarget.status)) {
+        toast.info(
+          `Pesanan #${cancelTarget.id.slice(0, 8)} dibatalkan dan stok batch dikembalikan`
+        );
+      } else {
+        toast.info(
+          `Pesanan #${cancelTarget.id.slice(0, 8)} dibatalkan (stok tidak dikembalikan)`
+        );
+      }
+      setCancelTarget(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal membatalkan pesanan"
+      );
+    }
   };
 
   const filtered =
@@ -85,7 +149,7 @@ export default function AdminOrdersPage() {
         >
           Semua ({orders.length})
         </Button>
-        {STATUS_FLOW.map((status) => {
+        {ALL_TABS.map((status) => {
           const count = orders.filter((o) => o.status === status).length;
           return (
             <Button
@@ -102,7 +166,11 @@ export default function AdminOrdersPage() {
 
       {/* Order list */}
       <div className="space-y-3">
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-28 w-full rounded-xl" />
+          ))
+        ) : filtered.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center text-slate-400">
               Tidak ada pesanan.
@@ -111,9 +179,7 @@ export default function AdminOrdersPage() {
         ) : (
           filtered.map((order) => {
             const cfg = BADGE_CONFIG[order.status];
-            const canAdvance =
-              STATUS_FLOW.indexOf(order.status) >= 0 &&
-              STATUS_FLOW.indexOf(order.status) < STATUS_FLOW.length - 1;
+            const nextStatus = getNextOrderStatus(order.status);
             const canCancel =
               order.status !== "delivered" && order.status !== "cancelled";
 
@@ -153,15 +219,25 @@ export default function AdminOrdersPage() {
                       <p className="text-lg font-bold text-teal-700">
                         {formatCurrency(order.totalCents)}
                       </p>
-                      <div className="flex gap-1 justify-end">
-                        {canAdvance && (
+                      <div className="flex gap-1 justify-end flex-wrap">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-xs"
+                          onClick={() => setSelectedOrder(order)}
+                        >
+                          <Eye className="h-3.5 w-3.5 mr-1" />
+                          Detail
+                        </Button>
+                        {nextStatus && (
                           <Button
                             size="sm"
                             variant="outline"
                             className="text-xs"
-                            onClick={() => advanceStatus(order.id)}
+                            disabled={updateStatusMutation.isPending}
+                            onClick={() => advanceStatus(order)}
                           >
-                            Lanjutkan
+                            Lanjutkan ke {BADGE_CONFIG[nextStatus].label}
                           </Button>
                         )}
                         {canCancel && (
@@ -169,7 +245,8 @@ export default function AdminOrdersPage() {
                             size="sm"
                             variant="outline"
                             className="text-xs text-red-600 hover:text-red-700"
-                            onClick={() => cancelOrder(order.id)}
+                            disabled={updateStatusMutation.isPending}
+                            onClick={() => setCancelTarget(order)}
                           >
                             Batalkan
                           </Button>
@@ -183,6 +260,70 @@ export default function AdminOrdersPage() {
           })
         )}
       </div>
+
+      {/* Cancel confirmation dialog */}
+      <Dialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setCancelTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Batalkan Pesanan #{cancelTarget?.id.slice(0, 8)}?
+            </DialogTitle>
+            <DialogDescription>
+              Tindakan ini akan mengubah status pesanan menjadi Dibatalkan.
+            </DialogDescription>
+          </DialogHeader>
+
+          {cancelTarget && !shouldRestockOnCancel(cancelTarget.status) ? (
+            <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">
+                  Stok tidak dikembalikan karena kebijakan rantai dingin
+                </p>
+                <p className="text-xs mt-1">
+                  Pesanan ini sudah berstatus <strong>Dikirim</strong>. Demi
+                  keamanan pangan cold-chain, unit produk tidak dapat
+                  dikembalikan ke stok siap jual.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-600">
+              Stok yang dialokasikan pada batch FEFO akan otomatis dikembalikan
+              ke inventaris siap jual.
+            </p>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelTarget(null)}>
+              Kembali
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={updateStatusMutation.isPending}
+              onClick={confirmCancel}
+            >
+              {updateStatusMutation.isPending
+                ? "Membatalkan..."
+                : "Ya, Batalkan Pesanan"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <OrderDetailDrawer
+        open={Boolean(selectedOrder)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setSelectedOrder(null);
+        }}
+        order={selectedOrder}
+        batches={batches}
+      />
     </div>
   );
 }

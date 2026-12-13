@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Price } from "@/components/shared/price";
 import { StockBadge } from "@/components/shared/stock-badge";
 import { WeightBadge } from "@/components/shared/weight-badge";
+import { WishlistButton } from "@/components/shared/wishlist-button";
 import { CountdownTimer } from "@/components/shared/countdown-timer";
 import { useCartStore } from "@/store/cart-store";
 import { TEMPERATURE_OPTIONS } from "@/lib/constants/filters";
@@ -29,8 +30,8 @@ export function ProductCard({ product }: ProductCardProps) {
       className="group overflow-hidden transition-shadow hover:shadow-lg"
       data-testid="product-card"
     >
-      <Link href={`/products/${product.slug}`}>
-        <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+        <Link href={`/products/${product.slug}`} className="block h-full w-full">
           <Image
             src={product.imageUrl}
             alt={product.name}
@@ -39,20 +40,25 @@ export function ProductCard({ product }: ProductCardProps) {
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             style={{ viewTransitionName: `product-image-${product.id}` }}
           />
-          {product.flashSaleEndsAt && (
-            <div className="absolute top-2 left-2">
-              <Badge className="bg-orange-500 text-white border-0">Promo</Badge>
-            </div>
-          )}
-          <div className="absolute top-2 right-2">
-            {tempInfo && (
-              <Badge className={`${tempInfo.color} border-0 text-xs`}>
-                {tempInfo.label}
-              </Badge>
-            )}
+        </Link>
+        {product.flashSaleEndsAt && (
+          <div className="absolute top-2 left-2 pointer-events-none">
+            <Badge className="bg-orange-500 text-white border-0">Promo</Badge>
           </div>
+        )}
+        <div className="absolute top-2 right-2 pointer-events-none">
+          {tempInfo && (
+            <Badge className={`${tempInfo.color} border-0 text-xs`}>
+              {tempInfo.label}
+            </Badge>
+          )}
         </div>
-      </Link>
+        <WishlistButton
+          productId={product.id}
+          productName={product.name}
+          className="absolute bottom-2 right-2 z-10"
+        />
+      </div>
       <CardContent className="p-3 space-y-2">
         <Link href={`/products/${product.slug}`}>
           <h3 className="font-semibold text-sm text-slate-900 line-clamp-1 group-hover:text-teal-600 transition-colors">

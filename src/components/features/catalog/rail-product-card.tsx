@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Plus, Minus } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
+import { StockBadge } from "@/components/shared/stock-badge";
+import { WishlistButton } from "@/components/shared/wishlist-button";
 import { formatPrice } from "@/lib/utils/currency";
 import { formatWeight } from "@/lib/utils/weight";
 import type { Product } from "@/types/domain";
@@ -16,6 +18,8 @@ interface RailProductCardProps {
     badgeVariant?: "discount" | "new" | "promo";
     /** Optional original price in cents for showing strikethrough */
     originalPriceCents?: number;
+    /** Disable viewTransitionName when rendered in secondary/duplicate rails */
+    enableViewTransition?: boolean;
 }
 
 export function RailProductCard({
@@ -23,6 +27,7 @@ export function RailProductCard({
     badge,
     badgeVariant = "discount",
     originalPriceCents,
+    enableViewTransition = true,
 }: RailProductCardProps) {
     const addItem = useCartStore((s) => s.addItem);
     const updateQty = useCartStore((s) => s.updateQty);
@@ -39,10 +44,18 @@ export function RailProductCard({
     };
 
     return (
-        <article className="reveal-slide-up-child flex-none w-[240px] h-[360px] bg-white dark:bg-[var(--card)] rounded-3xl shadow-[0_4px_20px_-2px_rgba(0,77,64,0.08)] hover:shadow-[0_10px_25px_-5px_rgba(0,77,64,0.15)] hover:-translate-y-1 transition-all duration-300 snap-start group relative overflow-hidden border border-slate-100 dark:border-[var(--border)]">
+        <article
+            data-testid="rail-product-card"
+            className="reveal-slide-up-child flex-none w-[240px] min-h-[380px] bg-white dark:bg-[var(--card)] rounded-3xl shadow-[0_4px_20px_-2px_rgba(0,77,64,0.08)] hover:shadow-[0_10px_25px_-5px_rgba(0,77,64,0.15)] hover:-translate-y-1 transition-all duration-300 snap-start group relative overflow-hidden border border-slate-100 dark:border-[var(--border)] flex flex-col"
+        >
+            <WishlistButton
+                productId={product.id}
+                productName={product.name}
+                className="absolute top-3 right-3 z-20"
+            />
             {/* Image Section */}
             <Link href={`/products/${product.slug}`}>
-                <div className="h-[200px] w-full relative bg-gray-100 dark:bg-muted/30">
+                <div className="h-[190px] w-full relative bg-gray-100 dark:bg-muted/30">
                     {badge && (
                         <span
                             className={`absolute top-3 left-3 ${badgeColorMap[badgeVariant]} text-white text-xs font-bold px-2.5 py-1 rounded-md z-10 font-display`}
@@ -56,32 +69,39 @@ export function RailProductCard({
                         fill
                         className="object-cover"
                         sizes="240px"
-                        style={{ viewTransitionName: `product-image-${product.id}` }}
+                        style={
+                            enableViewTransition
+                                ? { viewTransitionName: `product-image-${product.id}` }
+                                : undefined
+                        }
                     />
                 </div>
             </Link>
 
             {/* Info Section */}
-            <div className="p-4 flex flex-col justify-between h-[160px]">
-                <div>
+            <div className="p-4 flex flex-col justify-between flex-1">
+                <div className="space-y-1.5">
                     <Link href={`/products/${product.slug}`}>
-                        <h3 className="font-display font-bold text-lg text-foreground leading-tight mb-1 line-clamp-2">
+                        <h3 className="font-display font-bold text-base text-foreground leading-tight line-clamp-2">
                             {product.name}
                         </h3>
                     </Link>
-                    <p className="text-muted-foreground text-sm font-body">
-                        {formatWeight(product.weightGrams)}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-muted-foreground text-xs font-body">
+                            {formatWeight(product.weightGrams)}
+                        </p>
+                        <StockBadge quantity={product.inventoryAvailable} />
+                    </div>
                 </div>
 
-                <div className="flex items-end justify-between mt-2">
+                <div className="flex items-end justify-between mt-3">
                     <div className="flex flex-col">
                         {originalPriceCents && (
                             <span className="text-xs text-muted-foreground line-through font-display">
                                 {formatPrice(originalPriceCents)}
                             </span>
                         )}
-                        <span className="font-display font-bold text-xl text-black dark:text-white">
+                        <span className="font-display font-bold text-lg text-black dark:text-white">
                             {formatPrice(product.priceCents)}
                         </span>
                     </div>

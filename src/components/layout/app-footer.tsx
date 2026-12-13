@@ -20,24 +20,20 @@ export function AppFooter() {
               rantai dingin. Segar sampai di rumah.
             </p>
             <div className="flex space-x-4">
-              <a
+              <Link
+                aria-label="Hubungi kami via halaman kontak"
                 className="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
-                href="#"
-              >
-                <span className="material-icons-round">facebook</span>
-              </a>
-              <a
-                className="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
-                href="#"
-              >
-                <span className="material-icons-round">camera_alt</span>
-              </a>
-              <a
-                className="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
-                href="#"
+                href="/contact"
               >
                 <span className="material-icons-round">alternate_email</span>
-              </a>
+              </Link>
+              <Link
+                aria-label="Jelajahi katalog"
+                className="text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                href="/products"
+              >
+                <span className="material-icons-round">storefront</span>
+              </Link>
             </div>
           </div>
 
@@ -56,19 +52,28 @@ export function AppFooter() {
                 </Link>
               </li>
               <li>
-                <a className="hover:text-[#93C572] transition-colors" href="#">
+                <Link
+                  className="hover:text-[#93C572] transition-colors"
+                  href="/products?category=meats"
+                >
                   Daging &amp; Unggas
-                </a>
+                </Link>
               </li>
               <li>
-                <a className="hover:text-[#93C572] transition-colors" href="#">
+                <Link
+                  className="hover:text-[#93C572] transition-colors"
+                  href="/products?category=seafood"
+                >
                   Seafood
-                </a>
+                </Link>
               </li>
               <li>
-                <a className="hover:text-[#93C572] transition-colors" href="#">
+                <Link
+                  className="hover:text-[#93C572] transition-colors"
+                  href="/products?category=vegetables"
+                >
                   Sayuran &amp; Buah
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -80,46 +85,55 @@ export function AppFooter() {
             </h4>
             <ul className="space-y-4 text-gray-500 dark:text-gray-400 text-sm">
               <li>
-                <a className="hover:text-[#93C572] transition-colors" href="#">
-                  Our Story
-                </a>
-              </li>
-              <li>
-                <Link className="hover:text-[#93C572] transition-colors" href="/contact">
-                  Contact Us
+                <Link
+                  className="hover:text-[#93C572] transition-colors"
+                  href="/products?temp=frozen"
+                >
+                  Rantai Dingin
                 </Link>
               </li>
               <li>
-                <a className="hover:text-[#93C572] transition-colors" href="#">
-                  Sustainability
-                </a>
+                <Link
+                  className="hover:text-[#93C572] transition-colors"
+                  href="/contact"
+                >
+                  Hubungi Kami
+                </Link>
               </li>
               <li>
-                <a className="hover:text-[#93C572] transition-colors" href="#">
+                <Link
+                  className="hover:text-[#93C572] transition-colors"
+                  href="/products?diet=halal"
+                >
+                  Produk Halal
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="hover:text-[#93C572] transition-colors"
+                  href="/contact#faq"
+                >
                   FAQ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* Newsletter */}
+          {/* Cold-Chain Promise */}
           <div className="col-span-2 md:col-span-1">
             <h4 className="font-display font-bold text-lg text-gray-900 dark:text-white mb-6">
-              Newsletter
+              Standar Kesegaran
             </h4>
-            <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-              Get 10% off your first order!
+            <p className="text-gray-500 dark:text-gray-400 text-sm mb-4 leading-relaxed">
+              Setiap pesanan dikemas dengan insulasi termal dan dikirim sesuai
+              estimasi margin aman suhu beku -18°C.
             </p>
-            <div className="flex flex-col gap-3">
-              <input
-                className="w-full px-4 py-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#93C572] text-sm dark:text-white"
-                placeholder="Your email address"
-                type="email"
-              />
-              <button className="w-full bg-black dark:bg-white text-white dark:text-black py-3 rounded-xl font-bold text-sm hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors">
-                Subscribe
-              </button>
-            </div>
+            <Link
+              href="/products"
+              className="inline-flex w-full items-center justify-center bg-black dark:bg-white text-white dark:text-black py-3 px-4 rounded-xl font-bold text-sm hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors"
+            >
+              Jelajahi Katalog
+            </Link>
           </div>
         </div>
 
@@ -129,18 +143,18 @@ export function AppFooter() {
             reserved.
           </p>
           <div className="flex space-x-6 text-gray-400 text-xs">
-            <a
+            <Link
               className="hover:text-gray-900 dark:hover:text-white"
-              href="#"
+              href="/contact#faq"
             >
-              Privacy Policy
-            </a>
-            <a
+              Kebijakan Pengiriman
+            </Link>
+            <Link
               className="hover:text-gray-900 dark:hover:text-white"
-              href="#"
+              href="/contact"
             >
-              Terms of Service
-            </a>
+              Bantuan Pelanggan
+            </Link>
           </div>
         </div>
       </div>

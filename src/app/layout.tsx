@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ViewTransitions } from "next-view-transitions";
 import NextTopLoader from "nextjs-toploader";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { AuthProvider } from "@/components/providers/auth-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import "./globals.css";
@@ -18,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FrozenFresh | Makanan Beku Premium",
+  title: "ColdFresh | Makanan Beku Premium",
   description:
     "Belanja makanan beku, seafood, daging, dan kebutuhan sehat dengan pengiriman rantai dingin.",
 };
@@ -51,9 +52,11 @@ export default function RootLayout({
         >
           <NextTopLoader color="#93C572" showSpinner={false} shadow="0 0 10px #93C572,0 0 5px #93C572" />
           <QueryProvider>
-            {children}
-            <Toaster />
-            <MobileBottomNav />
+            <AuthProvider>
+              {children}
+              <Toaster />
+              <MobileBottomNav />
+            </AuthProvider>
           </QueryProvider>
         </body>
       </html>

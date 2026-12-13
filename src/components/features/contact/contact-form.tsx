@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { getUserService } from "@/services/user.service";
+import { useAuthStore } from "@/store/auth-store";
 
 type FormData = {
     name: string;
@@ -25,6 +28,8 @@ interface ContactFormProps {
 }
 
 export function ContactForm({ onSuccess }: ContactFormProps) {
+    const queryClient = useQueryClient();
+    const { user, isAuthenticated } = useAuthStore();
     const [form, setForm] = useState<FormData>(initialForm);
     const [sending, setSending] = useState(false);
 
@@ -34,23 +39,38 @@ export function ContactForm({ onSuccess }: ContactFormProps) {
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
 
-        if (!form.name || !form.email || !form.message) {
+        if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
             toast.error("Mohon lengkapi semua field wajib.");
             return;
         }
 
         setSending(true);
-        // Simulate API call
-        await new Promise((r) => setTimeout(r, 1200));
-        setSending(false);
+        try {
+            await getUserService().submitMessage({
+                profileId: isAuthenticated && user ? user.id : null,
+                name: form.name,
+                email: form.email,
+                subject: form.subject || "other",
+                message: form.message,
+            });
 
-        toast.success("Pesan berhasil dikirim! Kami akan segera menghubungi Anda.");
+            queryClient.invalidateQueries({ queryKey: ["account", "messages"] });
+            toast.success("Pesan berhasil dikirim! Kami akan segera menghubungi Anda.");
 
-        if (onSuccess) {
-            onSuccess(form.name);
+            if (onSuccess) {
+                onSuccess(form.name);
+            }
+
+            setForm(initialForm);
+        } catch (err) {
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : "Gagal mengirim pesan. Silakan coba lagi."
+            );
+        } finally {
+            setSending(false);
         }
-
-        setForm(initialForm);
     };
 
     return (

@@ -31,15 +31,20 @@ export interface Product {
 }
 
 // ─── Inventory Batch ─────────────────────────────────────
+export type BatchStatus = "active" | "quarantined" | "written_off";
+
 export interface InventoryBatch {
   id: string;
   productId: string;
   batchCode: string;
   quantityAvailable: number;
+  status: BatchStatus;
+  statusReason?: string | null;
   receivedAt: string;
   expiresAt: string;
   storageTempC: number;
   warehouseLocation: string;
+  updatedAt?: string;
 }
 
 // ─── Cart ────────────────────────────────────────────────
@@ -48,6 +53,7 @@ export interface CartItem {
   qty: number;
   unitPriceCents: number;
   unitWeightGrams: number;
+  temperatureRequirement: TemperatureRequirement;
   name: string;
   imageUrl: string;
   slug: string;
@@ -59,7 +65,7 @@ export type ShippingMethod = "standard" | "express" | "priority_cold";
 export interface CartState {
   items: CartItem[];
   addItem: (product: Product, qty?: number) => void;
-  updateQty: (productId: string, qty: number) => void;
+  updateQty: (productId: string, qty: number, maxStock?: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
   subtotalCents: () => number;
@@ -73,6 +79,7 @@ export type SortOption = "featured" | "price_asc" | "price_desc" | "newest";
 export type ViewMode = "grid" | "list";
 
 export interface CatalogFilters {
+  query?: string;
   categoryIds: string[];
   minPriceCents?: number;
   maxPriceCents?: number;
@@ -106,26 +113,52 @@ export interface DeliverySlot {
   booked: number;
 }
 
+export interface PaymentInstructions {
+  method: PaymentMethod;
+  type: "va" | "qris" | "ewallet" | "card";
+  bankName?: string;
+  accountNumber?: string;
+  qrPayload?: string;
+  referenceCode?: string;
+  expiresAt: string;
+  instructions: string[];
+}
+
+export interface BatchAllocation {
+  id: string;
+  orderItemId: string;
+  inventoryBatchId: string;
+  quantity: number;
+}
+
 export interface OrderItem {
   id: string;
   orderId: string;
   productId: string;
   inventoryBatchId?: string | null;
+  productNameSnapshot: string;
+  productImageSnapshot: string;
+  productSlugSnapshot: string;
   quantity: number;
   unitPriceCents: number;
   lineWeightGrams: number;
   lineTotalCents: number;
+  batchAllocations?: BatchAllocation[];
 }
 
 export interface Order {
   id: string;
-  profileId: string;
+  profileId: string | null;
+  guestTokenHash?: string | null;
   status: OrderStatus;
   shippingMethod: ShippingMethod;
+  paymentMethod: PaymentMethod;
+  paymentInstructions?: PaymentInstructions | null;
   subtotalCents: number;
   shippingCents: number;
   discountCents: number;
   totalCents: number;
+  distanceKm: number;
   deliverySlotStart: string;
   deliverySlotEnd: string;
   deliveryAddress: DeliveryAddress;
@@ -135,7 +168,7 @@ export interface Order {
   updatedAt: string;
 }
 
-// ─── User / Profile ──────────────────────────────────────
+// ─── User / Profile / Retention ──────────────────────────
 export type UserRole = "admin" | "customer";
 
 export interface UserProfile {
@@ -145,6 +178,35 @@ export interface UserProfile {
   role: UserRole;
   phone: string;
   avatarUrl?: string;
+}
+
+export interface SavedAddress {
+  id: string;
+  profileId: string;
+  label: string;
+  fullName: string;
+  phone: string;
+  street: string;
+  city: string;
+  state: string;
+  zip: string;
+  lat: number;
+  lng: number;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export type SupportMessageStatus = "open" | "replied" | "closed";
+
+export interface SupportMessage {
+  id: string;
+  profileId: string | null;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: SupportMessageStatus;
+  createdAt: string;
 }
 
 // ─── Flash Sale ──────────────────────────────────────────
@@ -161,6 +223,8 @@ export interface FlashSale {
 export interface AuthState {
   user: UserProfile | null;
   isAuthenticated: boolean;
+  isHydrated?: boolean;
+  setUser?: (user: UserProfile | null) => void;
   login: (email: string) => void;
   logout: () => void;
   switchRole: (role: UserRole) => void;

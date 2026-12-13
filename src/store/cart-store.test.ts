@@ -46,5 +46,14 @@ describe("cart store", () => {
 
     expect(useCartStore.getState().items.length).toBe(1);
     expect(useCartStore.getState().items[0]?.productId).toBe(product.id);
+    expect(useCartStore.getState().items[0]?.temperatureRequirement).toBe("frozen");
+  });
+
+  it("caps added quantity at product inventoryAvailable and stores temperatureRequirement", () => {
+    const product = MOCK_PRODUCTS[0];
+    useCartStore.getState().addItem(product, 999);
+    const item = useCartStore.getState().items[0];
+    expect(item?.qty).toBe(product.inventoryAvailable);
+    expect(item?.temperatureRequirement).toBe(product.temperatureRequirement);
   });
 });

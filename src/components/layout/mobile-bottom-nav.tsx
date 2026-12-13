@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { Link } from "next-view-transitions";
 import { usePathname } from "next/navigation";
 import { useCartStore } from "@/store/cart-store";
@@ -9,27 +9,25 @@ import { useUiStore } from "@/store/ui-store";
 const navItems = [
     { label: "Home", href: "/", icon: "home" },
     { label: "Shop", href: "/products", icon: "store" },
+    { label: "Wishlist", href: "/wishlist", icon: "favorite" },
     { label: "Cart", href: "/cart", icon: "shopping_cart", isCart: true },
     { label: "Profile", href: "/profile", icon: "person" },
 ];
 
+const subscribeCart = (onChange: () => void) =>
+    useCartStore.subscribe(onChange);
+const getCartCountSnapshot = () => useCartStore.getState().totalItems();
+const getServerZero = () => 0;
+
 export function MobileBottomNav() {
     const pathname = usePathname();
-    const totalItems = useCartStore((s) => s.totalItems);
     const { toggleCart } = useUiStore();
 
-    const [cartCount, setCartCount] = useState(0);
-
-    useEffect(() => {
-        setCartCount(totalItems());
-    });
-
-    useEffect(() => {
-        const unsub = useCartStore.subscribe(() => {
-            setCartCount(useCartStore.getState().totalItems());
-        });
-        return unsub;
-    }, []);
+    const cartCount = useSyncExternalStore(
+        subscribeCart,
+        getCartCountSnapshot,
+        getServerZero
+    );
 
     return (
         <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 pb-safe md:hidden shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)]">

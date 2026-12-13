@@ -1,7 +1,25 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem, CartState, Product, ShippingMethod } from "@/types/domain";
-import { calculateShippingCents } from "@/lib/utils/cold-chain";
+import { calculateShippingCents } from "@/lib/domain/cold-chain";
+
+function normalizeCartItems(rawItems: unknown): CartItem[] {
+  if (!Array.isArray(rawItems)) return [];
+  return rawItems.map((raw) => {
+    const item = raw as Partial<CartItem>;
+    return {
+      productId: String(item.productId ?? ""),
+      qty: typeof item.qty === "number" && item.qty > 0 ? item.qty : 1,
+      unitPriceCents: typeof item.unitPriceCents === "number" ? item.unitPriceCents : 0,
+      unitWeightGrams: typeof item.unitWeightGrams === "number" ? item.unitWeightGrams : 0,
+      temperatureRequirement: item.temperatureRequirement ?? "frozen",
+      name: String(item.name ?? ""),
+      imageUrl: String(item.imageUrl ?? ""),
+      slug: String(item.slug ?? ""),
+      brand: item.brand,
+    };
+  });
+}
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -9,22 +27,34 @@ export const useCartStore = create<CartState>()(
       items: [],
 
       addItem: (product: Product, qty = 1) => {
+        if (qty <= 0 || product.inventoryAvailable <= 0) return;
+
         set((state) => {
           const existing = state.items.find((i) => i.productId === product.id);
           if (existing) {
+            const cappedQty = Math.min(existing.qty + qty, product.inventoryAvailable);
+            if (cappedQty <= 0) return state;
             return {
               items: state.items.map((i) =>
                 i.productId === product.id
-                  ? { ...i, qty: i.qty + qty }
+                  ? {
+                      ...i,
+                      qty: cappedQty,
+                      temperatureRequirement:
+                        product.temperatureRequirement ?? i.temperatureRequirement,
+                    }
                   : i
               ),
             };
           }
+
+          const cappedQty = Math.min(qty, product.inventoryAvailable);
           const newItem: CartItem = {
             productId: product.id,
-            qty,
+            qty: cappedQty,
             unitPriceCents: product.priceCents,
             unitWeightGrams: product.weightGrams,
+            temperatureRequirement: product.temperatureRequirement ?? "frozen",
             name: product.name,
             imageUrl: product.imageUrl,
             slug: product.slug,
@@ -33,14 +63,19 @@ export const useCartStore = create<CartState>()(
         });
       },
 
-      updateQty: (productId: string, qty: number) => {
+      updateQty: (productId: string, qty: number, maxStock?: number) => {
         set((state) => {
           if (qty <= 0) {
             return { items: state.items.filter((i) => i.productId !== productId) };
           }
+          const cappedQty =
+            maxStock !== undefined ? Math.min(qty, Math.max(0, maxStock)) : qty;
+          if (cappedQty <= 0) {
+            return { items: state.items.filter((i) => i.productId !== productId) };
+          }
           return {
             items: state.items.map((i) =>
-              i.productId === productId ? { ...i, qty } : i
+              i.productId === productId ? { ...i, qty: cappedQty } : i
             ),
           };
         });
@@ -79,6 +114,21 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: "frozen-cart-v1",
+      version: 1,
+      migrate: (persistedState) => {
+        const typed = (persistedState ?? {}) as { items?: unknown };
+        return {
+          ...typed,
+          items: normalizeCartItems(typed.items),
+        };
+      },
+      merge: (persistedState, currentState) => {
+        const typed = (persistedState ?? {}) as { items?: unknown };
+        return {
+          ...currentState,
+          items: normalizeCartItems(typed.items),
+        };
+      },
     }
   )
 );

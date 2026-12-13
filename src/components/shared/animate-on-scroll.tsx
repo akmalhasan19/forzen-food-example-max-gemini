@@ -31,24 +31,24 @@ export function ScrollRevealGroup({
   const [revealed, setRevealed] = useState(forceReveal);
 
   useEffect(() => {
-    if (forceReveal) {
-      setRevealed(true);
-      return;
-    }
+    if (forceReveal) return;
 
     const el = ref.current;
     if (!el) return;
 
-    let observer: IntersectionObserver;
+    let observer: IntersectionObserver | undefined;
 
-    // Small delay to prevent IntersectionObserver from firing synchronously 
-    // on route changes before the scroll position is reset to 0 by Next.js
     const timer = setTimeout(() => {
+      if (typeof IntersectionObserver === "undefined") {
+        setRevealed(true);
+        return;
+      }
+
       observer = new IntersectionObserver(
         ([entry]) => {
           if (entry.isIntersecting) {
             setRevealed(true);
-            observer.unobserve(el);
+            observer?.unobserve(el);
           }
         },
         { threshold, rootMargin }
@@ -63,12 +63,14 @@ export function ScrollRevealGroup({
     };
   }, [threshold, rootMargin, forceReveal]);
 
+  const isRevealed = forceReveal || revealed;
+
   return (
     <div
       ref={ref}
       id={id}
       className={className}
-      data-revealed={revealed || undefined}
+      data-revealed={isRevealed || undefined}
     >
       {children}
     </div>

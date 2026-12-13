@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { Link } from "next-view-transitions";
 import { usePathname } from "next/navigation";
 import { useCartStore } from "@/store/cart-store";
@@ -8,30 +8,42 @@ import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
 import { formatPrice } from "@/lib/utils/currency";
 import { ProfileDropdown } from "./profile-dropdown";
+import { GlobalSearchDialog } from "@/components/features/catalog/global-search-dialog";
+
+const subscribeCart = (onChange: () => void) =>
+  useCartStore.subscribe(onChange);
+const getCartCountSnapshot = () => useCartStore.getState().totalItems();
+const getCartTotalSnapshot = () => useCartStore.getState().subtotalCents();
+const getServerZero = () => 0;
 
 export function AppHeader() {
-  const totalItems = useCartStore((s) => s.totalItems);
-  const subtotalCents = useCartStore((s) => s.subtotalCents);
   const user = useAuthStore((s) => s.user);
   const { toggleCart, toggleMobileNav } = useUiStore();
   const pathname = usePathname();
   const isShopRoute = pathname?.startsWith("/products");
+  const [searchOpen, setSearchOpen] = useState(false);
 
-  // Defer cart count/total to avoid hydration mismatch with persisted Zustand store
-  const [cartCount, setCartCount] = useState(0);
-  const [cartTotal, setCartTotal] = useState(0);
   useEffect(() => {
-    setCartCount(totalItems());
-    setCartTotal(subtotalCents());
-  });
-  // Also subscribe to store changes so the badge/price stays reactive
-  useEffect(() => {
-    const unsub = useCartStore.subscribe(() => {
-      setCartCount(useCartStore.getState().totalItems());
-      setCartTotal(useCartStore.getState().subtotalCents());
-    });
-    return unsub;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  const cartCount = useSyncExternalStore(
+    subscribeCart,
+    getCartCountSnapshot,
+    getServerZero
+  );
+  const cartTotal = useSyncExternalStore(
+    subscribeCart,
+    getCartTotalSnapshot,
+    getServerZero
+  );
 
   return (
     <nav className="fixed w-full z-50 top-0 left-0 bg-neutral-50/90 dark:bg-zinc-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
@@ -93,9 +105,17 @@ export function AppHeader() {
           </div>
 
           {/* Right actions */}
-          <div className="flex items-center gap-4">
-            <button className="hidden md:block p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-              <span className="material-icons-round">search</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Cari produk"
+              className="flex items-center gap-2 p-2 md:px-3 md:py-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-700 dark:text-gray-200"
+            >
+              <span className="material-icons-round text-[22px]">search</span>
+              <kbd className="hidden lg:inline-flex items-center rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-gray-400">
+                Ctrl K
+              </kbd>
             </button>
             <div
               className="relative group cursor-pointer"
@@ -152,6 +172,7 @@ export function AppHeader() {
           </div>
         </div>
       </div>
+      <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </nav>
   );
 }

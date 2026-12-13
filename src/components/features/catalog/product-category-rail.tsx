@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { RailProductCard } from "./rail-product-card";
 import { ScrollRevealGroup } from "@/components/shared/animate-on-scroll";
@@ -11,11 +12,13 @@ interface ProductCategoryRailProps {
     title: string;
     subtitle: string;
     products: Product[];
+    viewAllHref?: string;
+    enableViewTransition?: boolean;
     /** Per-product badge config (keyed by product id) */
     badges?: Record<string, { text: string; variant: "discount" | "new" | "promo" }>;
     /** Per-product original price in cents (keyed by product id) for strikethrough */
     originalPrices?: Record<string, number>;
-    /** If true, this raill will animate immediately on load without waiting for scroll */
+    /** If true, this rail will animate immediately on load without waiting for scroll */
     isFirst?: boolean;
 }
 
@@ -24,6 +27,8 @@ export function ProductCategoryRail({
     title,
     subtitle,
     products,
+    viewAllHref,
+    enableViewTransition = true,
     badges,
     originalPrices,
     isFirst = false,
@@ -32,7 +37,7 @@ export function ProductCategoryRail({
 
     const scroll = (direction: "left" | "right") => {
         if (!scrollRef.current) return;
-        const amount = 260; // card width + gap
+        const amount = 260;
         scrollRef.current.scrollBy({
             left: direction === "left" ? -amount : amount,
             behavior: "smooth",
@@ -55,12 +60,17 @@ export function ProductCategoryRail({
                         {subtitle}
                     </p>
                 </div>
-                <button className="reveal-slide-up-child text-primary font-display font-medium text-sm hover:underline flex items-center gap-1 group/link flex-shrink-0">
-                    Lihat Semua
-                    <span className="material-icons-round text-sm transition-transform group-hover/link:translate-x-1">
-                        arrow_forward_ios
-                    </span>
-                </button>
+                {viewAllHref && (
+                    <Link
+                        href={viewAllHref}
+                        className="reveal-slide-up-child text-primary font-display font-medium text-sm hover:underline flex items-center gap-1 group/link flex-shrink-0"
+                    >
+                        Lihat Semua
+                        <span className="material-icons-round text-sm transition-transform group-hover/link:translate-x-1">
+                            arrow_forward_ios
+                        </span>
+                    </Link>
+                )}
             </div>
 
             {/* Scroll Left/Right Controls — desktop only */}
@@ -91,6 +101,7 @@ export function ProductCategoryRail({
                         badge={badges?.[product.id]?.text}
                         badgeVariant={badges?.[product.id]?.variant}
                         originalPriceCents={originalPrices?.[product.id]}
+                        enableViewTransition={enableViewTransition}
                     />
                 ))}
             </div>

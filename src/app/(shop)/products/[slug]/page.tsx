@@ -1,6 +1,10 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProductService } from "@/services/product.service";
+import {
+  getServerCatalogData,
+  getServerDataSource,
+  getServerProductBySlug,
+} from "@/services/server/catalog.server";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { productOgDescription } from "@/lib/seo/og";
 import { ProductDetailClient } from "./product-detail-client";
@@ -9,10 +13,16 @@ interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductService().bySlug(slug);
-  if (!product) return {};
+  const product = await getServerProductBySlug(slug);
+  if (!product) {
+    return {
+      title: "Detail Produk",
+    };
+  }
   return buildMetadata({
     title: product.name,
     description: productOgDescription(product),
@@ -23,19 +33,22 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const service = getProductService();
-  const product = await service.bySlug(slug);
+  const dataSource = getServerDataSource();
+  const [product, catalog] = await Promise.all([
+    getServerProductBySlug(slug),
+    getServerCatalogData(),
+  ]);
 
-  if (!product) {
+  if (!product && dataSource === "supabase") {
     notFound();
   }
 
-  const [categories, allProducts] = await Promise.all([
-    service.categories(),
-    service.list({ categoryIds: [], sortBy: "featured", viewMode: "grid" }),
-  ]);
-
-  const category = categories.find((c) => c.id === product.categoryId);
-
-  return <ProductDetailClient product={product} category={category ?? null} allProducts={allProducts} />;
+  return (
+    <ProductDetailClient
+      initialProduct={product}
+      slug={slug}
+      categories={catalog.categories}
+      allProducts={catalog.products}
+    />
+  );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { CartItemRow } from "./cart-item-row";
 import { CartSummary } from "./cart-summary";
@@ -11,6 +11,7 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { SlideToPayButton } from "./slide-to-pay-button";
 
 export function CartDrawer() {
+  const router = useRouter();
   const { cartOpen, toggleCart } = useUiStore();
   const items = useCartStore((s) => s.items);
   const totalQty = items.reduce((acc, item) => acc + item.qty, 0);
@@ -86,7 +87,7 @@ export function CartDrawer() {
                 <SlideToPayButton
                   onSuccess={() => {
                     toggleCart();
-                    window.location.href = "/checkout";
+                    router.push("/checkout");
                   }}
                 />
               </div>

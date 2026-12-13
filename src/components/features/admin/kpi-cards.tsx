@@ -7,8 +7,10 @@ import {
   Package,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MOCK_ORDERS } from "@/lib/mock/orders";
-import { MOCK_PRODUCTS } from "@/lib/mock/products";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAdminOrdersQuery } from "@/hooks/queries/use-admin-orders";
+import { useAdminProductsQuery } from "@/hooks/queries/use-admin-products";
+import { computeAdminKpis } from "@/lib/domain/admin-kpi";
 import { formatCurrency } from "@/lib/utils/currency";
 
 interface KpiItem {
@@ -19,80 +21,73 @@ interface KpiItem {
   color: string;
 }
 
-function atStartOfToday() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
+export function KpiCards() {
+  const { data: orders, isLoading: ordersLoading } = useAdminOrdersQuery();
+  const { data: products, isLoading: productsLoading } =
+    useAdminProductsQuery();
 
-function computeKpis(): KpiItem[] {
-  const todayStart = atStartOfToday();
-  const sevenDaysAgo = new Date(todayStart.getTime() - 7 * 86_400_000);
-  const thirtyDaysAgo = new Date(todayStart.getTime() - 30 * 86_400_000);
+  if (ordersLoading || productsLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Card key={index}>
+              <CardHeader className="pb-2">
+                <Skeleton className="h-4 w-32" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-28 mb-2" />
+                <Skeleton className="h-3 w-20" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-5 w-56" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton key={index} className="h-4 w-full" />
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
-  const ordersToday = MOCK_ORDERS.filter((o) => new Date(o.createdAt) >= todayStart);
-  const orders7d = MOCK_ORDERS.filter((o) => new Date(o.createdAt) >= sevenDaysAgo);
-  const orders30d = MOCK_ORDERS.filter((o) => new Date(o.createdAt) >= thirtyDaysAgo);
+  const summary = computeAdminKpis(orders ?? [], products ?? []);
 
-  const salesToday = ordersToday.reduce((sum, o) => sum + o.totalCents, 0);
-  const sales7d = orders7d.reduce((sum, o) => sum + o.totalCents, 0);
-  const sales30d = orders30d.reduce((sum, o) => sum + o.totalCents, 0);
-  const avg30d = orders30d.length ? Math.round(sales30d / orders30d.length) : 0;
-
-  return [
+  const kpis: KpiItem[] = [
     {
       title: "Penjualan (Hari Ini)",
-      value: formatCurrency(salesToday),
-      subtitle: `${ordersToday.length} pesanan`,
+      value: formatCurrency(summary.today.salesCents),
+      subtitle: `${summary.today.orderCount} pesanan`,
       Icon: CalendarDays,
       color: "text-cyan-600 bg-cyan-50",
     },
     {
       title: "Penjualan (7 Hari)",
-      value: formatCurrency(sales7d),
-      subtitle: `${orders7d.length} pesanan`,
+      value: formatCurrency(summary.last7d.salesCents),
+      subtitle: `${summary.last7d.orderCount} pesanan`,
       Icon: CalendarRange,
       color: "text-blue-600 bg-blue-50",
     },
     {
       title: "Penjualan (30 Hari)",
-      value: formatCurrency(sales30d),
-      subtitle: `${orders30d.length} pesanan`,
+      value: formatCurrency(summary.last30d.salesCents),
+      subtitle: `${summary.last30d.orderCount} pesanan`,
       Icon: TrendingUp,
       color: "text-teal-600 bg-teal-50",
     },
     {
       title: "Rata-rata Pesanan (30h)",
-      value: formatCurrency(avg30d),
+      value: formatCurrency(summary.last30d.avgOrderCents),
       subtitle: "jendela bergulir",
       Icon: Package,
       color: "text-orange-600 bg-orange-50",
     },
   ];
-}
-
-function topProducts(limit = 5) {
-  const quantityByProduct: Record<string, number> = {};
-  for (const order of MOCK_ORDERS) {
-    for (const item of order.items) {
-      quantityByProduct[item.productId] = (quantityByProduct[item.productId] ?? 0) + item.quantity;
-    }
-  }
-
-  const productNameById = new Map(MOCK_PRODUCTS.map((p) => [p.id, p.name]));
-
-  return Object.entries(quantityByProduct)
-    .map(([productId, qty]) => ({
-      productId,
-      qty,
-      name: productNameById.get(productId) ?? productId,
-    }))
-    .sort((a, b) => b.qty - a.qty)
-    .slice(0, limit);
-}
-
-export function KpiCards() {
-  const kpis = computeKpis();
-  const top = topProducts();
 
   return (
     <div className="space-y-4">
@@ -117,19 +112,26 @@ export function KpiCards() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Produk Terlaris (berdasarkan unit terjual)</CardTitle>
+          <CardTitle className="text-base">
+            Produk Terlaris (berdasarkan unit terjual)
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          {top.length === 0 ? (
+          {summary.topProducts.length === 0 ? (
             <p className="text-sm text-slate-500">Belum ada penjualan.</p>
           ) : (
             <div className="space-y-2">
-              {top.map((item, index) => (
-                <div key={item.productId} className="flex items-center justify-between text-sm">
+              {summary.topProducts.map((item, index) => (
+                <div
+                  key={item.productId}
+                  className="flex items-center justify-between text-sm"
+                >
                   <span className="text-slate-700">
                     {index + 1}. {item.name}
                   </span>
-                  <span className="font-semibold text-slate-900">{item.qty} unit</span>
+                  <span className="font-semibold text-slate-900">
+                    {item.qty} unit
+                  </span>
                 </div>
               ))}
             </div>

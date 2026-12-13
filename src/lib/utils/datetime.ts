@@ -60,13 +60,24 @@ export function relativeTime(iso: string): string {
 }
 
 /**
- * Generate delivery slots for the next N days
- * Each day has 2-hour slots from 8am-8pm
+ * Generate delivery slots for the next N days.
+ * Each day has 2-hour slots from 8am-8pm, with deterministic booked counts
+ * derived from active (non-cancelled) orders.
  */
-export function generateDeliverySlots(days: number = 7): import("@/types/domain").DeliverySlot[] {
+export function generateDeliverySlots(
+  days: number = 7,
+  orders: ReadonlyArray<{ status: string; deliverySlotStart: string }> = []
+): import("@/types/domain").DeliverySlot[] {
   const slots: import("@/types/domain").DeliverySlot[] = [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+
+  const activeOrderCounts = new Map<string, number>();
+  for (const order of orders) {
+    if (order.status === "cancelled") continue;
+    const key = new Date(order.deliverySlotStart).toISOString();
+    activeOrderCounts.set(key, (activeOrderCounts.get(key) ?? 0) + 1);
+  }
 
   for (let d = 1; d <= days; d++) {
     const date = new Date(today);
@@ -80,13 +91,14 @@ export function generateDeliverySlots(days: number = 7): import("@/types/domain"
       const end = new Date(date);
       end.setHours(hour + 2, 0, 0, 0);
 
+      const startIso = start.toISOString();
       const capacity = 10;
-      const booked = Math.floor(Math.random() * 8);
+      const booked = activeOrderCounts.get(startIso) ?? 0;
 
       slots.push({
         id: `slot-${dateStr}-${hour}`,
         date: dateStr,
-        startTime: start.toISOString(),
+        startTime: startIso,
         endTime: end.toISOString(),
         capacity,
         booked,

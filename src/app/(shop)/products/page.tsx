@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { Metadata } from "next";
 import { ShopMain } from "@/components/features/catalog/shop-main";
-import { getProductService } from "@/services/product.service";
+import { getServerCatalogData } from "@/services/server/catalog.server";
 
 export const metadata: Metadata = {
   title: "Shop | ColdFresh",
@@ -9,15 +10,17 @@ export const metadata: Metadata = {
 };
 
 export default async function ProductsPage() {
-  const service = getProductService();
-  const [products, categories] = await Promise.all([
-    service.list({ categoryIds: [], sortBy: "featured", viewMode: "grid" }),
-    service.categories(),
-  ]);
+  const { products, categories, bestSellers } = await getServerCatalogData();
 
   return (
     <main className="pt-0">
-      <ShopMain products={products} categories={categories} />
+      <Suspense fallback={<div className="pt-32 px-8 text-sm text-slate-500">Memuat katalog...</div>}>
+        <ShopMain
+          products={products}
+          categories={categories}
+          bestSellers={bestSellers}
+        />
+      </Suspense>
     </main>
   );
 }

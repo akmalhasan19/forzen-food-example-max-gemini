@@ -9,7 +9,10 @@ export interface ShippingRate {
   perKmCents: number;
   coldPackagingCents: number;
   estimatedDays: string;
-  methodBaseMinutes: number;
+  thermalHoldMinutes: number;
+  baseDispatchMin: number;
+  minPerKm: number;
+  maxFrozenRadiusKm: number;
 }
 
 export const SHIPPING_RATES: Record<ShippingMethod, ShippingRate> = {
@@ -22,7 +25,10 @@ export const SHIPPING_RATES: Record<ShippingMethod, ShippingRate> = {
     perKmCents: 5,
     coldPackagingCents: 199,
     estimatedDays: "3-5 hari",
-    methodBaseMinutes: 300,
+    thermalHoldMinutes: 220,
+    baseDispatchMin: 50,
+    minPerKm: 3.0,
+    maxFrozenRadiusKm: 15,
   },
   express: {
     method: "express",
@@ -33,7 +39,10 @@ export const SHIPPING_RATES: Record<ShippingMethod, ShippingRate> = {
     perKmCents: 10,
     coldPackagingCents: 299,
     estimatedDays: "1-2 hari",
-    methodBaseMinutes: 180,
+    thermalHoldMinutes: 290,
+    baseDispatchMin: 35,
+    minPerKm: 2.5,
+    maxFrozenRadiusKm: 30,
   },
   priority_cold: {
     method: "priority_cold",
@@ -44,9 +53,13 @@ export const SHIPPING_RATES: Record<ShippingMethod, ShippingRate> = {
     perKmCents: 20,
     coldPackagingCents: 499,
     estimatedDays: "Hari ini/besok",
-    methodBaseMinutes: 90,
+    thermalHoldMinutes: 390,
+    baseDispatchMin: 20,
+    minPerKm: 2.0,
+    maxFrozenRadiusKm: 50,
   },
 } as const;
 
+export const MAX_FROZEN_RADIUS_KM = 50;
 export const FREE_SHIPPING_THRESHOLD_CENTS = 7500;
 export const PACKAGING_INSULATION_BONUS_MINUTES = 30;

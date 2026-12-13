@@ -34,9 +34,9 @@ const faqItems: FaqItem[] = [
             "Anda dapat menjeda, melewati, atau membatalkan langganan kapan saja dari pengaturan akun Anda tanpa biaya tambahan.",
     },
     {
-        question: "Bagaimana cara menggunakan kode promo?",
+        question: "Bagaimana jaminan suhu rantai dingin ColdFresh?",
         answer:
-            "Masukkan kode promo Anda saat checkout di kolom yang tersedia pada halaman pembayaran.",
+            "Setiap pesanan produk beku dikemas dengan insulasi termal -18°C dan divalidasi jarak pengirimannya hingga maksimal 50 km agar kualitas tetap terjaga sampai di tangan Anda.",
     },
 ];
 
@@ -89,7 +89,7 @@ export function FaqAccordion() {
     const col2 = faqItems.slice(3);
 
     return (
-        <section className="py-20 border-t border-gray-100 dark:border-zinc-800">
+        <section id="faq" className="py-20 border-t border-gray-100 dark:border-zinc-800 scroll-mt-24">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-14">
                     <h2 className="font-display text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-3">

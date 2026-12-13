@@ -33,6 +33,6 @@ export const THEME = {
   },
 } as const;
 
-export const APP_NAME = "FrozenFresh";
+export const APP_NAME = "ColdFresh";
 export const APP_DESCRIPTION = "Makanan beku premium dengan pengiriman rantai dingin";
 export const APP_URL = "https://frozenfresh.example.com";

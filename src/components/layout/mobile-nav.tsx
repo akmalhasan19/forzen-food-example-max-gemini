@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Home, ShoppingBag, ShoppingCart, User, Shield } from "lucide-react";
+import { Heart, Home, ShoppingBag, ShoppingCart, User, Shield } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -15,6 +15,7 @@ export function MobileNav() {
   const links = [
     { href: "/", label: "Beranda", icon: Home },
     { href: "/products", label: "Produk", icon: ShoppingBag },
+    { href: "/wishlist", label: "Wishlist", icon: Heart },
     { href: "/cart", label: "Keranjang", icon: ShoppingCart },
     { href: "/profile", label: "Profil", icon: User },
   ];
