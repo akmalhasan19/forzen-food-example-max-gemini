@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
-import { AlertTriangle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, Tag, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { SELLER_LOCATION } from "@/lib/constants/seller";
 import { SHIPPING_RATES } from "@/lib/constants/shipping";
@@ -13,8 +16,17 @@ import { useCartStore } from "@/store/cart-store";
 import { useCheckoutStore } from "@/store/checkout-store";
 
 export function OrderReview() {
-  const { items, subtotalCents, totalWeightGrams } = useCartStore();
+  const {
+    items,
+    promoCode,
+    applyPromo,
+    clearPromo,
+    subtotalCents,
+    discountCents,
+    totalWeightGrams,
+  } = useCartStore();
   const { shippingMethod, deliverySlot, deliveryAddress } = useCheckoutStore();
+  const [promoInput, setPromoInput] = useState(promoCode ?? "");
 
   const rate = SHIPPING_RATES[shippingMethod];
 
@@ -44,8 +56,19 @@ export function OrderReview() {
     [items, shippingMethod, distanceKm]
   );
 
+  const subtotal = subtotalCents();
+  const discount = discountCents();
   const shipping = coldEval.shippingCents;
-  const total = subtotalCents() + shipping;
+  const total = Math.max(0, subtotal - discount) + shipping;
+
+  const handleApplyPromo = () => {
+    const res = applyPromo(promoInput);
+    if (res.ok) {
+      toast.success(res.message);
+    } else {
+      toast.error(res.message);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -154,12 +177,68 @@ export function OrderReview() {
 
       <Separator />
 
+      {/* Promo Voucher */}
+      <div className="space-y-2">
+        <h4 className="text-sm font-medium text-slate-700 flex items-center gap-1.5">
+          <Tag className="h-4 w-4 text-[#23542A]" />
+          Kode Promo / Voucher
+        </h4>
+        {promoCode && discount > 0 ? (
+          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-sm">
+            <div>
+              <p className="font-semibold text-emerald-900">
+                Voucher <span className="font-mono">{promoCode}</span> aktif
+              </p>
+              <p className="text-xs text-emerald-700">
+                Hemat {formatPrice(discount)} untuk pesanan ini
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                clearPromo();
+                setPromoInput("");
+                toast.info("Voucher promo dihapus");
+              }}
+              aria-label="Hapus kode promo"
+              className="rounded-full p-1 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <Input
+              value={promoInput}
+              onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+              placeholder="Contoh: FRESH20"
+              aria-label="Kode promo"
+              className="uppercase"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleApplyPromo}
+              className="shrink-0"
+            >
+              Terapkan
+            </Button>
+          </div>
+        )}
+      </div>
+
       {/* Totals */}
       <div className="space-y-2 text-sm">
         <div className="flex justify-between text-slate-600">
           <span>Subtotal</span>
-          <span>{formatPrice(subtotalCents())}</span>
+          <span>{formatPrice(subtotal)}</span>
         </div>
+        {discount > 0 && (
+          <div className="flex justify-between text-emerald-700 font-medium">
+            <span>Diskon Promo ({promoCode})</span>
+            <span>-{formatPrice(discount)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-slate-600">
           <span>Ongkir ({rate.label})</span>
           <span>{formatPrice(shipping)}</span>

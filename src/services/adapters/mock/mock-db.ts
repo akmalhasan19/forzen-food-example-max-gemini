@@ -15,7 +15,7 @@ import type {
 } from "@/types/domain";
 
 export const MOCK_DB_STORAGE_KEY = "coldfresh-mock-db-v1";
-const MOCK_DB_VERSION = 1;
+const MOCK_DB_VERSION = 2;
 
 export interface MockDatabase {
   version: number;

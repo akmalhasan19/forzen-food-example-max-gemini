@@ -52,7 +52,7 @@ export function MobileBottomNav() {
                                             {item.icon}
                                         </span>
                                         {cartCount > 0 && (
-                                            <span className="absolute -top-1 -right-2 bg-primary text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full border border-white dark:border-zinc-900">
+                                            <span className="absolute -top-1 -right-2 bg-[#DA3427] text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full border border-white dark:border-zinc-900">
                                                 {cartCount}
                                             </span>
                                         )}
@@ -65,7 +65,7 @@ export function MobileBottomNav() {
                                 <Link
                                     href={item.href}
                                     className={`w-full flex flex-col items-center justify-center gap-1 h-full py-1 ${isActive
-                                        ? "text-[#93C572] dark:text-[#93C572]"
+                                        ? "text-[#225429] dark:text-[#7EC46B]"
                                         : "text-gray-500 hover:text-primary dark:text-gray-400"
                                         }`}
                                 >
@@ -76,7 +76,7 @@ export function MobileBottomNav() {
                                         <span className="relative z-10">{item.label}</span>
                                         {isActive && (
                                             <svg
-                                                className="absolute w-[120%] h-2 -bottom-0.5 -left-[10%] -z-10 text-[#93C572]"
+                                                className="absolute w-[120%] h-2 -bottom-0.5 -left-[10%] -z-10 text-[#DCECD5]"
                                                 preserveAspectRatio="none"
                                                 viewBox="0 0 100 20"
                                             >

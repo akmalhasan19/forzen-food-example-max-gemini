@@ -19,9 +19,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ColdFresh | Makanan Beku Premium",
+  title: "Freshly | Bahan Makanan Segar & Berkualitas",
   description:
-    "Belanja makanan beku, seafood, daging, dan kebutuhan sehat dengan pengiriman rantai dingin.",
+    "Dapatkan ikan, daging, sayuran, dan bahan makanan segar langsung dari sumbernya dengan pengiriman rantai dingin cepat sampai ke rumah.",
 };
 
 export default function RootLayout({
@@ -39,7 +39,7 @@ export default function RootLayout({
             }}
           />
           <link
-            href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap"
             rel="stylesheet"
           />
           <link
@@ -50,7 +50,7 @@ export default function RootLayout({
         <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
-          <NextTopLoader color="#93C572" showSpinner={false} shadow="0 0 10px #93C572,0 0 5px #93C572" />
+          <NextTopLoader color="#225429" showSpinner={false} shadow="0 0 10px #225429,0 0 5px #225429" />
           <QueryProvider>
             <AuthProvider>
               {children}

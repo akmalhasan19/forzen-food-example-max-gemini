@@ -5,8 +5,10 @@ import { useCartStore } from "@/store/cart-store";
 import { formatPrice } from "@/lib/utils/currency";
 
 export function CartSummary() {
-  const { subtotalCents, items } = useCartStore();
-  const totalAmt = subtotalCents();
+  const { subtotalCents, discountCents, promoCode, clearPromo, items } = useCartStore();
+  const subtotal = subtotalCents();
+  const discount = discountCents();
+  const totalAmt = Math.max(0, subtotal - discount);
 
   return (
     <div className="relative mt-2 mb-4 px-2 shrink-0">
@@ -14,6 +16,23 @@ export function CartSummary() {
         {/* Wavy cutouts colored identically to cart's gray background */}
         <div className="absolute -top-[10px] left-1/2 -translate-x-1/2 w-[80px] h-[16px] bg-zinc-700 rounded-b-[40px]"></div>
         <div className="absolute -bottom-[10px] left-1/2 -translate-x-1/2 w-[80px] h-[16px] bg-zinc-700 rounded-t-[40px]"></div>
+
+        {promoCode && discount > 0 && (
+          <div className="flex justify-between items-center mb-1.5 pt-1 z-10 relative text-xs">
+            <span className="inline-flex items-center gap-1.5 bg-black/10 text-black font-bold px-2 py-0.5 rounded-full">
+              Voucher {promoCode}
+              <button
+                type="button"
+                onClick={clearPromo}
+                aria-label="Hapus voucher"
+                className="hover:opacity-70 cursor-pointer"
+              >
+                ×
+              </button>
+            </span>
+            <span className="text-[#194A22] font-extrabold">-{formatPrice(discount)}</span>
+          </div>
+        )}
 
         <div className="flex justify-between items-center mb-2 pt-1 z-10 relative">
           <span className="text-black font-semibold text-sm">Delivery Amount</span>

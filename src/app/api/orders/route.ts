@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SELLER_LOCATION } from "@/lib/constants/seller";
 import { evaluateColdChain } from "@/lib/domain/cold-chain";
 import { buildPaymentInstructions } from "@/lib/domain/payment-instructions";
+import { evaluatePromoCode } from "@/lib/domain/promo";
 import { DeliveryAddressSchema } from "@/lib/schemas/checkout";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -47,6 +48,7 @@ const PlaceOrderBodySchema = z.object({
   ]),
   deliverySlotId: z.string().min(1, "Slot pengiriman wajib dipilih."),
   deliveryAddress: DeliveryAddressSchema,
+  promoCode: z.string().max(32).nullable().optional(),
 });
 
 export async function GET() {
@@ -157,7 +159,9 @@ export async function POST(request: NextRequest) {
       (sum, { product, qty }) => sum + product.price_cents * qty,
       0
     );
-    const totalCents = subtotalCents + coldChain.shippingCents;
+    const promoEval = evaluatePromoCode(parsed.promoCode, subtotalCents);
+    const discountCents = promoEval.valid ? promoEval.discountCents : 0;
+    const totalCents = Math.max(0, subtotalCents - discountCents) + coldChain.shippingCents;
 
     const guestToken = user
       ? undefined
@@ -192,7 +196,7 @@ export async function POST(request: NextRequest) {
           initialInstructions as unknown as Record<string, unknown>,
         p_subtotal_cents: subtotalCents,
         p_shipping_cents: coldChain.shippingCents,
-        p_discount_cents: 0,
+        p_discount_cents: discountCents,
         p_total_cents: totalCents,
         p_distance_km: Number(distanceKm.toFixed(2)),
         p_delivery_slot_start: selectedSlot.startTime,

@@ -78,20 +78,21 @@ export function ProfileDropdown() {
     .toUpperCase();
 
   return (
-    <div className="relative hidden md:block ml-2" ref={dropdownRef}>
+    <div className="relative hidden md:block" ref={dropdownRef}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-zinc-800/80 px-2 py-1.5 rounded-full transition-colors cursor-pointer"
+        className="flex items-center justify-center rounded-full p-1 hover:bg-[#EAF2E6] dark:hover:bg-zinc-800/80 transition-colors cursor-pointer"
+        aria-label={isAuthenticated && user ? `Akun ${firstName}` : "Masuk atau Daftar"}
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
         {isAuthenticated && user ? (
-          <>
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-teal-600 text-white text-xs font-bold">
+          <div className="flex items-center gap-2 pr-1.5">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#225429] text-white text-xs font-bold">
               {initials}
             </div>
-            <span className="font-medium text-[15px] text-gray-900 dark:text-gray-100">
+            <span className="font-medium text-sm text-[#17211B] dark:text-gray-100 hidden xl:inline">
               {firstName}
             </span>
             {user.role === "admin" && (
@@ -99,26 +100,18 @@ export function ProfileDropdown() {
                 Admin
               </Badge>
             )}
-          </>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[#536157] transition-transform duration-200 ${
+                isOpen ? "rotate-180" : ""
+              }`}
+              strokeWidth={2}
+            />
+          </div>
         ) : (
-          <>
-            <div className="flex items-center justify-center w-8 h-8 rounded-full border-[1.5px] border-gray-900 dark:border-gray-100">
-              <User
-                className="w-5 h-5 text-gray-900 dark:text-gray-100"
-                strokeWidth={2}
-              />
-            </div>
-            <span className="font-medium text-[15px] text-gray-900 dark:text-gray-100">
-              Masuk / Daftar
-            </span>
-          </>
+          <div className="flex items-center justify-center w-9 h-9 rounded-full border-[1.5px] border-[#2C3A30]/75 text-[#1E2B22] hover:border-[#225429] hover:text-[#225429] transition-colors">
+            <User className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          </div>
         )}
-        <ChevronDown
-          className={`w-4 h-4 text-gray-600 dark:text-gray-400 transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-          strokeWidth={2}
-        />
       </button>
 
       {isOpen && (

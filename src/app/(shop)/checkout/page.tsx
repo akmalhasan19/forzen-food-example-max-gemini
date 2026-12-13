@@ -63,7 +63,7 @@ const SAFEST_METHOD_PRIORITY: ShippingMethod[] = [
 export default function CheckoutPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { items, clearCart } = useCartStore();
+  const { items, promoCode, clearCart } = useCartStore();
   const { isAuthenticated, user } = useAuthStore();
   const {
     step,
@@ -291,6 +291,7 @@ export default function CheckoutPage() {
         paymentMethod,
         deliverySlotId: deliverySlot.id,
         deliveryAddress: validatedAddress.data,
+        promoCode,
       });
 
       if (isAuthenticated && user && saveToAddressBook) {

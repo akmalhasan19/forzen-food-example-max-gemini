@@ -16,6 +16,10 @@ export const ALLOWED_IMAGE_HOSTS: readonly string[] = supabaseHost
   : ["images.unsplash.com"];
 
 export const LOCAL_PRODUCT_IMAGE_PRESETS = [
+  { label: "Salmon Fillet Premium", url: "/images/products/salmon-fillet-premium.jpg" },
+  { label: "Daging Sapi Tenderloin", url: "/images/products/daging-sapi-tenderloin.jpg" },
+  { label: "Dada Ayam Fillet", url: "/images/products/dada-ayam-fillet.jpg" },
+  { label: "Ikan Kembung Segar", url: "/images/products/ikan-kembung-segar.jpg" },
   { label: "Chicken Bowl", url: "/images/products/chicken-bowl.webp" },
   { label: "Beef Lasagna", url: "/images/products/beef-lasagna.webp" },
   { label: "Wild Salmon", url: "/images/products/wild-salmon.webp" },

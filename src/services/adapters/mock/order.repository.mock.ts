@@ -6,6 +6,7 @@ import {
   shouldRestockOnCancel,
 } from "@/lib/domain/order-fsm";
 import { buildPaymentInstructions } from "@/lib/domain/payment-instructions";
+import { evaluatePromoCode } from "@/lib/domain/promo";
 import { generateDeliverySlots } from "@/lib/utils/datetime";
 import { haversineDistanceKm } from "@/lib/utils/distance";
 import {
@@ -326,6 +327,9 @@ export class MockOrderRepository implements IOrderService {
         });
       });
 
+      const promoEval = evaluatePromoCode(input.promoCode, subtotalCents);
+      const discountCents = promoEval.valid ? promoEval.discountCents : 0;
+
       const order: Order = {
         id: orderId,
         profileId: currentUser?.id ?? null,
@@ -341,8 +345,8 @@ export class MockOrderRepository implements IOrderService {
         ),
         subtotalCents,
         shippingCents: coldChain.shippingCents,
-        discountCents: 0,
-        totalCents: subtotalCents + coldChain.shippingCents,
+        discountCents,
+        totalCents: Math.max(0, subtotalCents - discountCents) + coldChain.shippingCents,
         distanceKm: Number(distanceKm.toFixed(2)),
         deliverySlotStart: selectedSlot.startTime,
         deliverySlotEnd: selectedSlot.endTime,

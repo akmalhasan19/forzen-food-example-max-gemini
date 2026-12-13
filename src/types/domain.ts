@@ -64,11 +64,15 @@ export type ShippingMethod = "standard" | "express" | "priority_cold";
 
 export interface CartState {
   items: CartItem[];
+  promoCode: string | null;
   addItem: (product: Product, qty?: number) => void;
   updateQty: (productId: string, qty: number, maxStock?: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
+  applyPromo: (code: string) => { ok: boolean; message: string };
+  clearPromo: () => void;
   subtotalCents: () => number;
+  discountCents: () => number;
   totalWeightGrams: () => number;
   totalItems: () => number;
   shippingCents: (method: ShippingMethod, distanceKm?: number) => number;

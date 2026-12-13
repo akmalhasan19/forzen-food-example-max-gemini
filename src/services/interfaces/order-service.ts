@@ -45,6 +45,7 @@ export interface PlaceOrderInput {
   paymentMethod: PaymentMethod;
   deliverySlotId: string;
   deliveryAddress: DeliveryAddress;
+  promoCode?: string | null;
 }
 
 export interface PlaceOrderResult {

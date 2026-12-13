@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem, CartState, Product, ShippingMethod } from "@/types/domain";
 import { calculateShippingCents } from "@/lib/domain/cold-chain";
+import { evaluatePromoCode, normalizePromoCode } from "@/lib/domain/promo";
 
 function normalizeCartItems(rawItems: unknown): CartItem[] {
   if (!Array.isArray(rawItems)) return [];
@@ -25,6 +26,7 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+      promoCode: null,
 
       addItem: (product: Product, qty = 1) => {
         if (qty <= 0 || product.inventoryAvailable <= 0) return;
@@ -87,13 +89,40 @@ export const useCartStore = create<CartState>()(
         }));
       },
 
-      clearCart: () => set({ items: [] }),
+      clearCart: () => set({ items: [], promoCode: null }),
+
+      applyPromo: (rawCode: string) => {
+        const normalized = normalizePromoCode(rawCode);
+        if (!normalized) {
+          return { ok: false, message: "Masukkan kode promo terlebih dahulu." };
+        }
+        const evalResult = evaluatePromoCode(normalized, Math.max(get().subtotalCents(), 100));
+        if (!evalResult.valid) {
+          return {
+            ok: false,
+            message: evalResult.error ?? "Kode promo tidak valid.",
+          };
+        }
+        set({ promoCode: evalResult.code });
+        return {
+          ok: true,
+          message: `Voucher ${evalResult.code} (${evalResult.percentOff}% OFF) aktif!`,
+        };
+      },
+
+      clearPromo: () => set({ promoCode: null }),
 
       subtotalCents: () => {
         return get().items.reduce(
           (sum, item) => sum + item.unitPriceCents * item.qty,
           0
         );
+      },
+
+      discountCents: () => {
+        const subtotal = get().subtotalCents();
+        if (subtotal <= 0) return 0;
+        return evaluatePromoCode(get().promoCode, subtotal).discountCents;
       },
 
       totalWeightGrams: () => {
@@ -116,17 +145,19 @@ export const useCartStore = create<CartState>()(
       name: "frozen-cart-v1",
       version: 1,
       migrate: (persistedState) => {
-        const typed = (persistedState ?? {}) as { items?: unknown };
+        const typed = (persistedState ?? {}) as { items?: unknown; promoCode?: unknown };
         return {
           ...typed,
           items: normalizeCartItems(typed.items),
+          promoCode: typeof typed.promoCode === "string" ? typed.promoCode : null,
         };
       },
       merge: (persistedState, currentState) => {
-        const typed = (persistedState ?? {}) as { items?: unknown };
+        const typed = (persistedState ?? {}) as { items?: unknown; promoCode?: unknown };
         return {
           ...currentState,
           items: normalizeCartItems(typed.items),
+          promoCode: typeof typed.promoCode === "string" ? typed.promoCode : currentState.promoCode,
         };
       },
     }

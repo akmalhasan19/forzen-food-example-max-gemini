@@ -29,4 +29,9 @@ export const MOCK_INVENTORY_BATCHES: InventoryBatch[] = [
   { id: "batch-021", productId: "prod-009", batchCode: "CBT-2026-EXP", quantityAvailable: 2, status: "active", statusReason: null, receivedAt: daysFromNow(-95), expiresAt: daysFromNow(-4), storageTempC: -18, warehouseLocation: "C-1-00" },
   // Quarantined batch sample (excluded from sellable stock)
   { id: "batch-022", productId: "prod-008", batchCode: "GBB-2026-Q01", quantityAvailable: 5, status: "quarantined", statusReason: "Inspeksi segel kemasan vakum", receivedAt: daysFromNow(-10), expiresAt: daysFromNow(120), storageTempC: -18, warehouseLocation: "C-1-03" },
+  // Fresh Picks Unggulan batches
+  { id: "batch-023", productId: "prod-021", batchCode: "SFP-2026-001", quantityAvailable: 35, status: "active", statusReason: null, receivedAt: daysFromNow(-1), expiresAt: daysFromNow(14), storageTempC: 2, warehouseLocation: "B-1-05" },
+  { id: "batch-024", productId: "prod-022", batchCode: "DST-2026-001", quantityAvailable: 28, status: "active", statusReason: null, receivedAt: daysFromNow(-1), expiresAt: daysFromNow(18), storageTempC: 2, warehouseLocation: "C-1-05" },
+  { id: "batch-025", productId: "prod-023", batchCode: "DAF-2026-001", quantityAvailable: 54, status: "active", statusReason: null, receivedAt: daysFromNow(-1), expiresAt: daysFromNow(12), storageTempC: 2, warehouseLocation: "C-2-05" },
+  { id: "batch-026", productId: "prod-024", batchCode: "IKS-2026-001", quantityAvailable: 60, status: "active", statusReason: null, receivedAt: daysFromNow(-1), expiresAt: daysFromNow(10), storageTempC: 2, warehouseLocation: "B-2-05" },
 ];

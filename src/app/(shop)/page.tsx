@@ -3,9 +3,9 @@ import { HomeInteractiveShowcase } from "@/components/features/catalog/home-inte
 import { getServerCatalogData } from "@/services/server/catalog.server";
 
 export const metadata: Metadata = {
-  title: "ColdFresh | Frozen Food Premium",
+  title: "Freshly | Fresh Food, Healthier You",
   description:
-    "Belanja makanan beku berkualitas premium. Dari daging segar, seafood pilihan, hingga sayuran beku — semua diantar dengan rantai dingin.",
+    "Dapatkan ikan, daging, sayuran, dan bahan makanan segar langsung dari sumbernya, kini lebih mudah dan cepat sampai di rumah!",
 };
 
 export default async function HomePage() {
